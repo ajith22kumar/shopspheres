@@ -1,0 +1,100 @@
+/* ShopSphere Global Styles */
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f8f9fa;
+  color: #1a1a2e;
+}
+
+/* Product card hover effect */
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+}
+
+/* Smooth scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+/* Custom badge */
+.badge { letter-spacing: 0.3px; }
+
+/* Form focus */
+.form-control:focus, .form-select:focus {
+  border-color: #ffc107;
+  box-shadow: 0 0 0 0.2rem rgba(255,193,7,0.25);
+}
+
+/* Navbar link hover */
+.navbar .nav-link:hover { color: #ffc107 !important; }
+
+/* Sticky sidebar */
+.sticky-sidebar { position: sticky; top: 80px; }
+
+/* Dashboard card hover */
+.card { transition: box-shadow 0.2s; }
+.card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08) !important; }
+
+/* Table improvements */
+.table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; }
+
+/* Button improvements */
+.btn-warning { color: #1a1a2e !important; }
+.btn-warning:hover { background-color: #e5a800 !important; }
+
+/* Star rating */
+.bi-star-fill { color: #ffc107; }
+
+/* Toast customization */
+.Toastify__toast--success { background: #198754 !important; }
+.Toastify__toast--error { background: #dc3545 !important; }
+
+/* Loading spinner */
+.spinner-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.8);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+}
+
+/* Price formatting */
+.price-tag { font-variant-numeric: tabular-nums; }
+
+/* Hero section */
+.hero-section { position: relative; overflow: hidden; }
+
+/* Category scroll */
+.category-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.category-scroll::-webkit-scrollbar { display: none; }
+
+/* Mobile responsive */
+@media (max-width: 576px) {
+  .display-5 { font-size: 1.8rem !important; }
+  .fs-2 { font-size: 1.4rem !important; }
+  .container-fluid { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Dashboard sidebar active link */
+.sidebar-link.active { background: #0d6efd; color: white !important; }
+.sidebar-link:hover { background: rgba(255,255,255,0.08); }
+
+/* Image lazy load fade */
+img { transition: opacity 0.3s; }
+img[src] { opacity: 1; }
+
+/* Order timeline */
+.order-step-done { color: #198754; }
+.order-step-pending { color: #6c757d; }
+
+/* Discount badge */
+.discount-badge {
+  background: linear-gradient(135deg, #dc3545, #c0392b);
+  color: white;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+}
