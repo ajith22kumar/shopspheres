@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 import { fetchCategories, fetchBrands } from '../../redux/slices/productSlice';
-import { productAPI } from '../../services/api';
 import ProductCard from '../../components/common/ProductCard';
 
 const SORT_OPTIONS = [
@@ -24,7 +23,7 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [ordering, setOrdering] = useState('-created_at');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [activeCategory, setActiveCategory] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -36,53 +35,58 @@ export default function ProductsPage() {
     dispatch(fetchBrands());
   }, [dispatch]);
 
-  // Sync category from URL
+  // Sync from URL params (navbar clicks)
   useEffect(() => {
-    const cat = searchParams.get('category') || '';
-    setSelectedCategory(cat);
+    const urlCat = searchParams.get('category') || '';
+    const urlSearch = searchParams.get('search') || '';
+    if (urlCat) setActiveCategory(urlCat);
+    if (urlSearch) setActiveCategory('');
     setPage(1);
   }, [searchParams]);
 
-  // Fetch products directly via API
+  // Fetch products
+  const loadProducts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      const urlSearch = searchParams.get('search') || '';
+
+      if (urlSearch) params.set('search', urlSearch);
+      if (activeCategory) params.set('category', activeCategory);
+      if (selectedBrand) params.set('brand', selectedBrand);
+      if (minPrice) params.set('min_price', minPrice);
+      if (maxPrice) params.set('max_price', maxPrice);
+      if (minRating) params.set('min_rating', minRating);
+      params.set('ordering', ordering);
+      params.set('page', page);
+
+      const url = `http://localhost:8000/api/products/?${params.toString()}`;
+      const response = await fetch(url);
+      const data = await response.json();
+      setProducts(data.results || []);
+      setTotalCount(data.count || 0);
+    } catch (err) {
+      console.error('Fetch error:', err);
+      setProducts([]);
+      setTotalCount(0);
+    }
+    setLoading(false);
+  }, [activeCategory, selectedBrand, minPrice, maxPrice, minRating, ordering, page, searchParams]);
+
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        const params = {};
-        const catFromUrl = searchParams.get('category') || selectedCategory;
-        const search = searchParams.get('search') || '';
-
-        if (search) params.search = search;
-        if (catFromUrl) params.category = catFromUrl;
-        if (selectedBrand) params.brand = selectedBrand;
-        if (minPrice) params.min_price = minPrice;
-        if (maxPrice) params.max_price = maxPrice;
-        if (minRating) params.min_rating = minRating;
-        params.ordering = ordering;
-        params.page = page;
-
-        const { data } = await productAPI.getProducts(params);
-        const results = data.results || data || [];
-        const count = data.count || results.length || 0;
-        setProducts(results);
-        setTotalCount(count);
-      } catch (err) {
-        console.error('Products fetch error:', err);
-        setProducts([]);
-        setTotalCount(0);
-      }
-      setLoading(false);
-    };
-    load();
-  }, [searchParams, selectedCategory, selectedBrand,
-      minPrice, maxPrice, minRating, ordering, page]);
+    loadProducts();
+  }, [loadProducts]);
 
   const totalPages = Math.ceil(totalCount / 12);
-  const activeSearch = searchParams.get('search');
-  const activeCategory = searchParams.get('category') || selectedCategory;
+  const activeSearch = searchParams.get('search') || '';
+
+  const handleCategoryClick = (slug) => {
+    setActiveCategory(slug);
+    setPage(1);
+  };
 
   const handleClear = () => {
-    setSelectedCategory('');
+    setActiveCategory('');
     setSelectedBrand('');
     setMinPrice('');
     setMaxPrice('');
@@ -91,7 +95,7 @@ export default function ProductsPage() {
     setPage(1);
   };
 
-  // Flatten categories including children
+  // Flatten categories
   const allCategories = [];
   categories.forEach((cat) => {
     allCategories.push(cat);
@@ -104,7 +108,7 @@ export default function ProductsPage() {
     <div className="container-fluid py-4">
       <div className="row">
 
-        {/* ── Sidebar ── */}
+        {/* Sidebar */}
         <div className={`col-lg-3 col-md-3 ${showFilters ? '' : 'd-none d-md-block'}`}>
           <div className="card border-0 shadow-sm" style={{ position: 'sticky', top: 80 }}>
             <div className="card-body p-3">
@@ -119,7 +123,7 @@ export default function ProductsPage() {
               <div className="mb-4">
                 <h6 className="small text-muted text-uppercase fw-bold mb-2">Category</h6>
                 <button
-                  onClick={() => { setSelectedCategory(''); setPage(1); }}
+                  onClick={() => handleCategoryClick('')}
                   className={`btn btn-sm w-100 text-start mb-1 ${!activeCategory ? 'btn-warning' : 'btn-light'}`}
                 >
                   All Products
@@ -127,7 +131,7 @@ export default function ProductsPage() {
                 {allCategories.map((cat) => (
                   <button
                     key={cat.id}
-                    onClick={() => { setSelectedCategory(cat.slug); setPage(1); }}
+                    onClick={() => handleCategoryClick(cat.slug)}
                     className={`btn btn-sm w-100 text-start mb-1 ${activeCategory === cat.slug ? 'btn-warning' : 'btn-light'}`}
                     style={{ paddingLeft: cat.hasParent ? 20 : 8 }}
                   >
@@ -224,7 +228,7 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        {/* ── Product Grid ── */}
+        {/* Product Grid */}
         <div className="col-lg-9 col-md-9">
 
           {/* Header */}
@@ -271,7 +275,7 @@ export default function ProductsPage() {
                   <button
                     className="btn-close ms-2"
                     style={{ fontSize: 8 }}
-                    onClick={() => { setSelectedCategory(''); setPage(1); }}
+                    onClick={() => { setActiveCategory(''); setPage(1); }}
                   />
                 </span>
               )}
@@ -317,10 +321,8 @@ export default function ProductsPage() {
               {[1,2,3,4,5,6].map((i) => (
                 <div key={i} className="col">
                   <div className="card border-0 shadow-sm h-100 placeholder-glow">
-                    <div
-                      className="placeholder bg-secondary w-100"
-                      style={{ height: 200, borderRadius: '8px 8px 0 0' }}
-                    ></div>
+                    <div className="placeholder bg-secondary w-100"
+                      style={{ height: 200, borderRadius: '8px 8px 0 0' }}></div>
                     <div className="card-body">
                       <p className="placeholder-glow mb-2">
                         <span className="placeholder col-8 bg-secondary"></span>
@@ -367,9 +369,7 @@ export default function ProductsPage() {
                       if (p < 1 || p > totalPages) return null;
                       return (
                         <li key={p} className={`page-item ${p === page ? 'active' : ''}`}>
-                          <button className="page-link" onClick={() => setPage(p)}>
-                            {p}
-                          </button>
+                          <button className="page-link" onClick={() => setPage(p)}>{p}</button>
                         </li>
                       );
                     })}
